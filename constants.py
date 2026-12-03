@@ -11,6 +11,27 @@ I type it once here and reuse it everywhere. If I ever want to change
 the look of the app, I only need to change it in this one place.
 """
 
+import os
+import sys
+
+# -----------------------------
+# PATH HELPERS
+# -----------------------------
+
+
+def get_app_dir() -> str:
+    """Return the folder where writable user data (CSVs, settings) lives."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def get_resource_path(relative_path: str) -> str:
+    """Return the path to a bundled read-only asset (works in dev and PyInstaller)."""
+    base_dir = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base_dir, relative_path)
+
+
 # -----------------------------
 # WINDOW SETTINGS
 # -----------------------------
@@ -18,6 +39,12 @@ the look of the app, I only need to change it in this one place.
 WINDOW_TITLE = "Ledger Booky"
 WINDOW_WIDTH = 1040
 WINDOW_HEIGHT = 690
+APP_ICON_CANDIDATES = (
+    "assets/icon.ico",
+    "icon.ico",
+    "assets/icon.png",
+    "icon.png",
+)
 
 # -----------------------------
 # THEME COLOUR PALETTES
@@ -136,13 +163,13 @@ RADIUS_TOGGLE = 17
 # FONTS
 # -------------
 
-FONT_FAMILY_TITLE = "Pacifico"                    # Cursive font for the title
-FONT_FAMILY_TITLE_FALLBACK = "Lucida Handwriting"  # Backup font if the main font isn't available
+FONT_FAMILY_TITLE = "Segoe UI"                    # Clean sans-serif font for the top-bar wordmark
+FONT_FAMILY_TITLE_FALLBACK = "Arial"              # Backup font if the main font isn't available
 FONT_FAMILY_BODY = "Segoe UI"                     # Used for normal text and buttons
 
-FONT_SIZE_TITLE = 36
+FONT_SIZE_TITLE = 17
 FONT_SIZE_SUBTITLE = 13
-FONT_SIZE_NAV_BUTTON = 12
+FONT_SIZE_NAV_BUTTON = 11
 FONT_SIZE_HEADING = 18
 FONT_SIZE_BODY = 11
 FONT_SIZE_CARD_NUMBER = 21
@@ -161,9 +188,10 @@ PADDING_XLARGE = 40
 # FILE PATHS
 # -------------
 
-INVENTORY_FILE_PATH = "inventory.csv"
-SALES_FILE_PATH = "sales.csv"
-SETTINGS_FILE_PATH = "settings.json"
+_APP_DIR = get_app_dir()
+INVENTORY_FILE_PATH = os.path.join(_APP_DIR, "inventory.csv")
+SALES_FILE_PATH = os.path.join(_APP_DIR, "sales.csv")
+SETTINGS_FILE_PATH = os.path.join(_APP_DIR, "settings.json")
 
 # --------------------
 # CSV COLUMN HEADERS

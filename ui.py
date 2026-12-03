@@ -4,8 +4,7 @@ ui.py
 This file defines the main application window (App). It is responsible for:
 
     - Setting up the window size, title, and theme (Light / Dark mode).
-    - Building the header (title, subtitle, and Dark Mode toggle).
-    - Building the rounded navigation bar (buttons to switch pages).
+    - Building the unified top bar (wordmark, navigation pills, and Dark Mode toggle).
     - Styling shared ttk widgets (tables, dropdowns, scrollbars).
     - Holding all five page frames and switching between them.
 
@@ -15,21 +14,23 @@ and history.py. ui.py is the "shell" around those pages.
 """
 
 import ctypes
+import os
 import sys
 import tkinter as tk
 from tkinter import font as tkfont, ttk
 
 from constants import (
+    APP_ICON_CANDIDATES,
     WINDOW_TITLE,
     WINDOW_WIDTH,
     WINDOW_HEIGHT,
+    get_resource_path,
     LIGHT_THEME,
     DARK_THEME,
     FONT_FAMILY_TITLE,
     FONT_FAMILY_TITLE_FALLBACK,
     FONT_FAMILY_BODY,
     FONT_SIZE_TITLE,
-    FONT_SIZE_SUBTITLE,
     FONT_SIZE_NAV_BUTTON,
     FONT_SIZE_BODY,
     PADDING_SMALL,
@@ -66,6 +67,7 @@ class App(tk.Tk):
     """
 
     def __init__(self):
+        self._set_windows_app_id()
         super().__init__()
 
         # Data: loaded once, shared by every page
@@ -76,12 +78,15 @@ class App(tk.Tk):
         self.is_dark_mode: bool = load_theme_preference()
         self.theme: dict[str, str] = DARK_THEME if self.is_dark_mode else LIGHT_THEME
         self.active_page_name: str = PAGE_DASHBOARD
+        self._app_icon_image: tk.PhotoImage | None = None
 
         # Window setup
         self.title(WINDOW_TITLE)
         self.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
-        self.resizable(False, False)
+        self.minsize(WINDOW_WIDTH, WINDOW_HEIGHT)
+        self.resizable(True, True)
         self.configure(bg=self.theme["bg"])
+        self._apply_window_icon()
 
         # Configure ttk widget styling (Treeview, Combobox, Scrollbar)
         self.style = ttk.Style(self)
@@ -90,8 +95,7 @@ class App(tk.Tk):
 
         self._title_font = self._build_title_font()
 
-        self._build_header()
-        self._build_navigation()
+        self._build_top_bar()
         self._build_content_area()
 
         self.pages: dict[str, tk.Frame] = {}
@@ -103,6 +107,43 @@ class App(tk.Tk):
     # -----------------
     # SETUP HELPERS
     # -----------------
+
+    @staticmethod
+    def _set_windows_app_id() -> None:
+        """Set a Windows AppUserModelID so the taskbar uses our custom icon."""
+        if sys.platform != "win32":
+            return
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "LedgerBooky.App"
+            )
+        except Exception:
+            pass
+
+    def _apply_window_icon(self) -> None:
+        """Load and apply the app icon if an icon file is present."""
+        for rel_path in APP_ICON_CANDIDATES:
+            icon_path = get_resource_path(rel_path)
+            if not os.path.isfile(icon_path):
+                continue
+
+            if icon_path.lower().endswith(".ico"):
+                try:
+                    self.iconbitmap(default=icon_path)
+                    return
+                except tk.TclError:
+                    try:
+                        self.iconbitmap(icon_path)
+                        return
+                    except tk.TclError:
+                        continue
+            else:
+                try:
+                    self._app_icon_image = tk.PhotoImage(file=icon_path)
+                    self.iconphoto(True, self._app_icon_image)
+                    return
+                except tk.TclError:
+                    continue
 
     def _build_title_font(self) -> tkfont.Font:
         """
@@ -118,10 +159,16 @@ class App(tk.Tk):
         )
         return tkfont.Font(family=family, size=FONT_SIZE_TITLE, weight="bold")
 
-    def _build_header(self) -> None:
-        """Build the title, subtitle, and top-right Dark Mode toggle."""
+    def _build_top_bar(self) -> None:
+        """Build a single slim top bar with wordmark, nav pills, and Dark Mode toggle."""
         self.header_frame = tk.Frame(self, bg=self.theme["bg"])
-        self.header_frame.pack(fill="x", pady=(PADDING_MEDIUM, PADDING_SMALL))
+        self.header_frame.pack(
+            fill="x", padx=PADDING_LARGE, pady=(14, 12)
+        )
+        # Equal-weight side columns keep the navigation group centered in the window.
+        self.header_frame.columnconfigure(0, weight=1, uniform="topbar_edge")
+        self.header_frame.columnconfigure(1, weight=0)
+        self.header_frame.columnconfigure(2, weight=1, uniform="topbar_edge")
 
         self.title_label = tk.Label(
             self.header_frame,
@@ -130,30 +177,7 @@ class App(tk.Tk):
             bg=self.theme["bg"],
             fg=self.theme["title"],
         )
-        self.title_label.pack()
-
-        self.subtitle_label = tk.Label(
-            self.header_frame,
-            text="Simple Shop Record Book",
-            font=(FONT_FAMILY_BODY, FONT_SIZE_SUBTITLE),
-            bg=self.theme["bg"],
-            fg=self.theme["text_light"],
-        )
-        self.subtitle_label.pack(pady=(0, PADDING_SMALL))
-
-        # Place the Dark Mode pill switch in the top-right corner so the title stays centered.
-        self.theme_toggle = ThemeToggle(
-            self.header_frame,
-            command=self.toggle_theme,
-            theme=self.theme,
-            is_dark=self.is_dark_mode,
-        )
-        self.theme_toggle.place(relx=1.0, x=-PADDING_LARGE, y=8, anchor="ne")
-
-    def _build_navigation(self) -> None:
-        """Build the row of rounded pill navigation buttons."""
-        self.nav_frame = tk.Frame(self, bg=self.theme["bg"])
-        self.nav_frame.pack(fill="x", pady=(4, PADDING_MEDIUM))
+        self.title_label.grid(row=0, column=0, sticky="w")
 
         nav_buttons = [
             ("🏠  Dashboard", PAGE_DASHBOARD),
@@ -163,28 +187,40 @@ class App(tk.Tk):
             ("📜  History", PAGE_HISTORY),
         ]
 
-        # An inner frame centers the buttons as a group.
-        self.nav_inner_frame = tk.Frame(self.nav_frame, bg=self.theme["bg"])
-        self.nav_inner_frame.pack()
+        self.nav_inner_frame = tk.Frame(self.header_frame, bg=self.theme["bg"])
+        self.nav_inner_frame.grid(row=0, column=1)
 
         self.nav_button_widgets: dict[str, RoundedButton] = {}
 
-        for label_text, page_name in nav_buttons:
+        for idx, (label_text, page_name) in enumerate(nav_buttons):
             button = RoundedButton(
                 self.nav_inner_frame,
                 text=label_text,
                 font=(FONT_FAMILY_BODY, FONT_SIZE_NAV_BUTTON, "bold"),
-                bg_color=self.theme["primary"],
-                hover_color=self.theme["primary_hover"],
-                fg_color=self.theme["button_text"],
+                bg_color=self.theme["bg"],
+                hover_color=self.theme["secondary_bg"],
+                fg_color=self.theme["text"],
                 parent_bg=self.theme["bg"],
-                padx=20,
-                pady=10,
-                radius=20,
+                padx=14,
+                pady=7,
+                height=36,
+                radius=18,
                 command=lambda name=page_name: self.show_page(name),
             )
-            button.pack(side="left", padx=PADDING_SMALL)
+            padx = (0, 6) if idx < len(nav_buttons) - 1 else (0, 0)
+            button.pack(side="left", padx=padx)
             self.nav_button_widgets[page_name] = button
+
+        self.theme_toggle = ThemeToggle(
+            self.header_frame,
+            command=self.toggle_theme,
+            theme=self.theme,
+            is_dark=self.is_dark_mode,
+        )
+        self.theme_toggle.grid(row=0, column=2, sticky="e")
+
+        self.header_divider = tk.Frame(self, bg=self.theme["divider"], height=1)
+        self.header_divider.pack(fill="x", padx=PADDING_LARGE, pady=(0, PADDING_MEDIUM))
 
     def _build_content_area(self) -> None:
         """Build the container that holds every page frame, stacked on top of each other."""
@@ -229,11 +265,10 @@ class App(tk.Tk):
         self.configure(bg=t["bg"])
         self.header_frame.configure(bg=t["bg"])
         self.title_label.configure(bg=t["bg"], fg=t["title"])
-        self.subtitle_label.configure(bg=t["bg"], fg=t["text_light"])
-        self.theme_toggle.apply_theme(t, self.is_dark_mode)
-
-        self.nav_frame.configure(bg=t["bg"])
         self.nav_inner_frame.configure(bg=t["bg"])
+        self.theme_toggle.apply_theme(t, self.is_dark_mode)
+        self.header_divider.configure(bg=t["divider"])
+
         self._highlight_active_nav_button(self.active_page_name)
 
         self.content_area.configure(bg=t["bg"])
@@ -418,9 +453,9 @@ class App(tk.Tk):
                 )
             else:
                 button.apply_colors(
-                    bg_color=t["primary"],
-                    hover_color=t["primary_hover"],
-                    fg_color=t["button_text"],
+                    bg_color=t["bg"],
+                    hover_color=t["secondary_bg"],
+                    fg_color=t["text"],
                     parent_bg=t["bg"],
                 )
 
