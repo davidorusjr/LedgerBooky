@@ -4,9 +4,7 @@
 
 ### A simple, offline shop record book for small traders
 
-Track products, record sales, watch your stock, and review your history — all in one clean desktop app with Light and Dark modes.
-
-*By **Dave Orus***
+Track products, record sales, watch your stock, and review your history, all in one clean desktop app with Light and Dark modes.
 
 </div>
 
@@ -38,9 +36,10 @@ Track products, record sales, watch your stock, and review your history — all 
 - works **fully offline** (no internet, no account, no database server),
 - keeps your data in plain **CSV files** you can open in Excel or Google Sheets,
 - saves **automatically** after every change, so nothing is lost,
+- runs either as a **standalone Windows `.exe`** or directly from Python source,
 - shows prices in **Nigerian Naira (NGN)** with accounting-style aligned columns.
 
-It is written in pure Python using only the standard library. There is nothing to install apart from Python itself.
+It runs using only the Python standard library (with optional **Pillow** support for 4× supersampled anti-aliased rounded corners).
 
 ---
 
@@ -82,11 +81,13 @@ It is written in pure Python using only the standard library. There is nothing t
 - Sortable by date, time, product, quantity, or amount.
 
 ### 🎨 Interface
+- **Unified slim top bar** with a clean `Segoe UI` wordmark, centered pill navigation, and the Dark Mode toggle.
+- **Resizable and maximisable window** (`1040×690` minimum size) that expands cleanly to fill larger screens.
 - **Light and Dark mode** with a toggle switch; your choice is remembered between launches.
-- Rounded cards, pill buttons, inputs, and dropdowns for a modern look.
+- Rounded cards, pill buttons, inputs, and dropdowns (4× supersampled when Pillow is installed, with a pure-Tkinter fallback).
 - Pixel-aligned **NGN** amounts so the currency prefix and decimals line up in every table.
 - Zebra-striped tables and themed scrollbars.
-- On Windows, the title bar also follows the selected theme.
+- Custom app icon (`assets/icon.ico`) for the window title bar, Windows taskbar, and `.exe`, plus Windows title bar dark-mode tinting.
 
 ---
 
@@ -128,7 +129,16 @@ Every page is available in both **Light** and **Dark** mode.
 
 ## Getting Started
 
-### Requirements
+### Option A: Run the Windows `.exe` (no Python required)
+
+1. Open the `dist/` folder and double-click **`LedgerBooky.exe`**.
+2. Data files (`inventory.csv`, `sales.csv`, `settings.json`) are created and saved automatically in the **same folder as `LedgerBooky.exe`**.
+
+> If you move `LedgerBooky.exe` to your Desktop or another folder and want to keep existing records, copy `inventory.csv`, `sales.csv`, and `settings.json` alongside it.
+
+### Option B: Run from Python source
+
+#### Requirements
 
 - **Python 3.10 or newer** (the code uses modern type hints such as `str | None`).
 - **Tkinter**, which is bundled with Python on Windows and macOS.
@@ -136,10 +146,12 @@ Every page is available in both **Light** and **Dark** mode.
     ```bash
     sudo apt install python3-tk
     ```
+- *(Optional)* **Pillow** for 4× anti-aliased rounded widgets:
+  ```bash
+  pip install pillow
+  ```
 
-No third-party packages are required.
-
-### Installation
+#### Installation
 
 ```bash
 # 1. Clone the repository
@@ -154,15 +166,26 @@ python main.py
 
 > On some systems the command is `python3 main.py`.
 
+### Building the `.exe` yourself (Windows)
+
+```bash
+pip install pyinstaller pillow
+pyinstaller --noconfirm LedgerBooky.spec
+```
+
+Or build directly from `main.py`:
+
+```bash
+pyinstaller --noconfirm --clean --onefile --windowed --icon=assets\icon.ico --add-data "assets\icon.ico;assets" --name "LedgerBooky" main.py
+```
+
+The generated executable will be placed in `dist/LedgerBooky.exe`.
+
 ### First launch
 
 - If `inventory.csv` or `sales.csv` do not exist, they are created automatically with the correct headers.
 - Light mode is used by default until you switch themes.
-- **Run the app from inside the project folder.** Data files are saved relative to the folder you launch from (see [Data Files](#data-files)).
-
-### Optional: nicer title font
-
-The app title uses the **Pacifico** cursive font. If it is not installed, Ledger Booky falls back to *Lucida Handwriting*, and then to a standard font. To get the intended look, install [Pacifico from Google Fonts](https://fonts.google.com/specimen/Pacifico).
+- Data files are always saved next to `main.py` (when running from source) or next to `LedgerBooky.exe` (when running the executable), regardless of where you launch from.
 
 ---
 
@@ -191,7 +214,7 @@ The app is a single window with five pages, switched from the navigation bar at 
 | Find a past sale | History | Search by product name or date |
 | Undo a mistaken sale | History | Select the row → **Void Sale** |
 | Back up my sales | History | **Export CSV** |
-| Switch Light/Dark | Header | Use the theme toggle switch |
+| Switch Light/Dark | Top bar | Use the theme toggle switch |
 
 ### Stock status rules
 
@@ -209,33 +232,38 @@ The threshold of **5** is set by `LOW_STOCK_THRESHOLD` in `constants.py` and is 
 
 ```
 ledger-booky/
-├── main.py          # Entry point – starts the app
-├── constants.py     # Colours, fonts, sizes, file paths, business rules
-├── models.py        # Product and Sale data classes
-├── storage.py       # All reading/writing of CSV and settings files
-├── utils.py         # Validation and currency formatting helpers
-├── widgets.py       # Reusable rounded UI widgets
-├── ui.py            # Main window, header, navigation, theming
-├── dashboard.py     # Dashboard page
-├── products.py      # Products page (add / edit / delete / restock)
-├── sales.py         # Sales page (record sale + live preview)
-├── inventory.py     # Inventory page (search / filter / sort)
-├── history.py       # Sales History page (void / export)
-├── inventory.csv    # Product data (auto-created)
-├── sales.csv        # Sales log (auto-created)
-├── settings.json    # Saved theme preference (auto-created)
+├── main.py             # Entry point – starts the app
+├── constants.py        # Colours, fonts, sizes, paths, icon candidates, business rules
+├── models.py           # Product and Sale data classes
+├── storage.py          # All reading/writing of CSV and settings files
+├── utils.py            # Validation and currency formatting helpers
+├── widgets.py          # Reusable rounded UI widgets
+├── ui.py               # Main window, unified top bar, icon, resizing, theming
+├── dashboard.py        # Dashboard page
+├── products.py         # Products page (add / edit / delete / restock)
+├── sales.py            # Sales page (record sale + live preview)
+├── inventory.py        # Inventory page (search / filter / sort)
+├── history.py          # Sales History page (void / export)
+├── assets/
+│   └── icon.ico        # Multi-resolution app icon (16×16 to 256×256)
+├── dist/
+│   └── LedgerBooky.exe # Standalone Windows executable
+├── LedgerBooky.spec    # PyInstaller build specification
+├── inventory.csv       # Product data (auto-created)
+├── sales.csv           # Sales log (auto-created)
+├── settings.json       # Saved theme preference (auto-created)
 └── README.md
 ```
 
 | File | Purpose |
 |---|---|
 | `main.py` | Creates the `App` window and starts the Tkinter event loop. |
-| `constants.py` | Single home for Light/Dark palettes, corner radii, fonts, spacing, file paths, CSV headers, the low-stock threshold, status labels, and page names. |
+| `constants.py` | Single home for Light/Dark palettes, corner radii, fonts, spacing, `get_app_dir()` / `get_resource_path()`, icon candidates, file paths, CSV headers, the low-stock threshold, status labels, and page names. |
 | `models.py` | `Product` and `Sale` dataclasses with small helpers (`total_value`, `is_out_of_stock`, `is_low_stock`). Holds data only; no file or UI code. |
 | `storage.py` | `InventoryStore` and `SalesStore` plus theme preference load/save. The **only** module that touches files. |
 | `utils.py` | `ValidationError`, the `validate_*` functions, and the `format_currency` helpers. |
 | `widgets.py` | `RoundedCard`, `RoundedButton`, `RoundedEntry`, `RoundedCombobox`, and `ThemeToggle`. |
-| `ui.py` | The `App` window: header, rounded navigation, content area, page switching, and Light/Dark theme application (including ttk styles). |
+| `ui.py` | The `App` window: unified top bar, window icon & Windows taskbar ID, resizable/maximisable window setup, page switching, and Light/Dark theme application (including ttk styles). |
 | `dashboard.py` | KPI cards, Stock Alerts, Recent Sales, Stock Value. |
 | `products.py` | Product form, editing mode, delete, restock bar, sortable table. |
 | `sales.py` | Record-sale form, Live Sale Preview, Last Sale Summary. |
@@ -290,7 +318,7 @@ Dashboard Products Sales Inventory History   InventoryStore  SalesStore
 
 ## Data Files
 
-Ledger Booky stores everything in plain text files next to the app.
+Ledger Booky stores everything in plain text files inside the app directory (`get_app_dir()` — next to `main.py` in development, or next to `LedgerBooky.exe` when packaged).
 
 ### `inventory.csv`
 
@@ -344,15 +372,16 @@ All settings live in `constants.py`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `WINDOW_TITLE` | `"Ledger Booky"` | Window title |
-| `WINDOW_WIDTH` / `WINDOW_HEIGHT` | `1040` / `690` | Starting window size |
+| `WINDOW_TITLE` | `"Ledger Booky"` | Window title & top-bar wordmark |
+| `WINDOW_WIDTH` / `WINDOW_HEIGHT` | `1040` / `690` | Starting and minimum window size (resizable/maximisable) |
+| `APP_ICON_CANDIDATES` | `assets/icon.ico`, `icon.ico`, `assets/icon.png`, `icon.png` | Paths searched for the window/taskbar icon |
 | `LOW_STOCK_THRESHOLD` | `5` | Quantity below which a product counts as low stock |
-| `INVENTORY_FILE_PATH` | `inventory.csv` | Where products are stored |
-| `SALES_FILE_PATH` | `sales.csv` | Where sales are stored |
-| `SETTINGS_FILE_PATH` | `settings.json` | Where the theme preference is stored |
+| `INVENTORY_FILE_PATH` | `<app_dir>/inventory.csv` | Where products are stored |
+| `SALES_FILE_PATH` | `<app_dir>/sales.csv` | Where sales are stored |
+| `SETTINGS_FILE_PATH` | `<app_dir>/settings.json` | Where the theme preference is stored |
 | `LIGHT_THEME` / `DARK_THEME` | — | Full colour palettes |
 | `RADIUS_*` | — | Corner roundness of cards, buttons, inputs |
-| `FONT_FAMILY_TITLE` / `FONT_FAMILY_BODY` | `Pacifico` / `Segoe UI` | Fonts used |
+| `FONT_FAMILY_TITLE` / `FONT_FAMILY_BODY` | `Segoe UI` / `Segoe UI` | Fonts used (title falls back to `Arial`) |
 
 ---
 
@@ -375,6 +404,7 @@ All settings live in `constants.py`.
 ## Customising the App
 
 - **Change the look:** edit the colours in `LIGHT_THEME` / `DARK_THEME`, or the radii and fonts in `constants.py`. Every page picks them up automatically.
+- **Replace the icon:** replace `assets/icon.ico` (or place `icon.ico` / `icon.png` in the project root) and rebuild the `.exe` if distributing.
 - **Change the currency:** update `format_currency` and `format_currency_aligned` in `utils.py`, and the *Price (NGN)* label in `products.py`.
 - **Change what counts as low stock:** edit `LOW_STOCK_THRESHOLD`.
 - **Add a new page:** create a `Frame` class with `refresh()` and `apply_theme()`, add a page name in `constants.py`, and register it in `ui.py`.
@@ -388,8 +418,8 @@ All settings live in `constants.py`.
 |---|---|
 | `ModuleNotFoundError: No module named 'tkinter'` | Install Tkinter: `sudo apt install python3-tk` (Linux). Reinstall Python with Tcl/Tk on macOS if needed. |
 | `SyntaxError` on `str \| None` | You are using Python older than 3.10. Upgrade Python. |
-| App opens with empty data | Run `python main.py` from **inside** the project folder so it finds your CSV files. |
-| Title font looks different | Install the Pacifico font, or leave the automatic fallback. |
+| `.exe` opens with empty data after moving it | Copy `inventory.csv`, `sales.csv`, and `settings.json` into the same folder as `LedgerBooky.exe`. |
+| Rounded corners look slightly jagged from source | Install Pillow (`pip install pillow`) for 4× anti-aliased rendering. |
 | Currency columns look slightly misaligned | Alignment is tuned for **Segoe UI** (Windows). Other platforms may differ slightly. |
 | App crashes on start after editing a CSV | Check headers are exactly `name,price,quantity` and `date,time,product,quantity,amount`, and that numeric columns hold valid numbers. |
 | Changes made in Excel don't appear | Close Excel, then restart Ledger Booky. The app reads files only at startup. |
@@ -400,6 +430,7 @@ All settings live in `constants.py`.
 
 Ideas for future versions:
 
+- [x] Packaged executable (`.exe`) using PyInstaller
 - [ ] Multi-currency or configurable currency symbol
 - [ ] Date-range filters and daily/weekly/monthly sales reports
 - [ ] Profit tracking (cost price vs. selling price)
@@ -408,7 +439,6 @@ Ideas for future versions:
 - [ ] Printable receipts
 - [ ] Import products from CSV
 - [ ] Automated tests with `pytest`
-- [ ] Packaged executable (`.exe`) using PyInstaller
 
 ---
 
