@@ -6,6 +6,7 @@
 
 Track products, record sales, watch your stock, and review your history, all in one clean desktop app with Light and Dark modes.
 
+
 </div>
 
 ---
@@ -232,26 +233,26 @@ The threshold of **5** is set by `LOW_STOCK_THRESHOLD` in `constants.py` and is 
 
 ```
 ledger-booky/
-├── main.py             # Entry point – starts the app
-├── constants.py        # Colours, fonts, sizes, paths, icon candidates, business rules
-├── models.py           # Product and Sale data classes
-├── storage.py          # All reading/writing of CSV and settings files
-├── utils.py            # Validation and currency formatting helpers
-├── widgets.py          # Reusable rounded UI widgets
-├── ui.py               # Main window, unified top bar, icon, resizing, theming
-├── dashboard.py        # Dashboard page
-├── products.py         # Products page (add / edit / delete / restock)
-├── sales.py            # Sales page (record sale + live preview)
-├── inventory.py        # Inventory page (search / filter / sort)
-├── history.py          # Sales History page (void / export)
+├── main.py              # Entry point – starts the app
+├── constants.py         # Colours, fonts, sizes, paths, icon candidates, business rules
+├── models.py            # Product and Sale data classes
+├── storage.py           # All reading/writing of CSV and settings files
+├── utils.py             # Validation and currency formatting helpers
+├── widgets.py           # Reusable rounded UI widgets
+├── ui.py                # Main window, unified top bar, icon, resizing, theming
+├── dashboard.py         # Dashboard page
+├── products.py          # Products page (add / edit / delete / restock)
+├── sales.py             # Sales page (record sale + live preview)
+├── inventory.py         # Inventory page (search / filter / sort)
+├── history.py           # Sales History page (void / export)
 ├── assets/
-│   └── icon.ico        # Multi-resolution app icon (16×16 to 256×256)
+│   └── icon.ico         # Multi-resolution app icon (16×16 to 256×256)
 ├── dist/
-│   └── LedgerBooky.exe # Standalone Windows executable
-├── LedgerBooky.spec    # PyInstaller build specification
-├── inventory.csv       # Product data (auto-created)
-├── sales.csv           # Sales log (auto-created)
-├── settings.json       # Saved theme preference (auto-created)
+│   └── LedgerBooky.exe  # Standalone Windows executable
+├── LedgerBooky.spec     # PyInstaller build specification
+├── inventory.csv        # Product data (auto-created)
+├── sales.csv            # Sales log (auto-created)
+├── settings.json        # Saved theme preference (auto-created)
 └── README.md
 ```
 
@@ -277,20 +278,21 @@ ledger-booky/
 ### Architecture
 
 ```
-                ┌───────────┐
-                │  main.py  │
-                └─────┬─────┘
-                      │ creates
-                ┌─────▼─────┐
-                │  App (ui) │──── owns ───┐
-                └─────┬─────┘             │
-        shows / refreshes pages           │
-   ┌──────┬───────┬───┴───┬─────────┐     │
-   ▼      ▼       ▼       ▼         ▼     ▼
-Dashboard Products Sales Inventory History   InventoryStore  SalesStore
-   └───────────── use ───────────────────────────►  (storage.py)
-                                                        │
-                                              inventory.csv / sales.csv
+                 ┌───────────┐
+                 │  main.py  │
+                 └─────┬─────┘
+                       │ creates
+                 ┌─────▼─────┐
+                 │ App (ui)  │── owns ──┬── InventoryStore ─► inventory.csv
+                 └─────┬─────┘          │
+                       │                └── SalesStore ─────► sales.csv
+          shows / refreshes pages
+                       │
+   ┌───────────┬───────┼─────────┬───────────┐
+   ▼           ▼       ▼         ▼           ▼
+Dashboard  Products  Sales  Inventory   History
+
+   (all pages read and write data through the stores in storage.py)
 ```
 
 ### Design principles
@@ -318,7 +320,7 @@ Dashboard Products Sales Inventory History   InventoryStore  SalesStore
 
 ## Data Files
 
-Ledger Booky stores everything in plain text files inside the app directory (`get_app_dir()` — next to `main.py` in development, or next to `LedgerBooky.exe` when packaged).
+Ledger Booky stores everything in plain text files inside the app directory (`get_app_dir()`: next to `main.py` in development, or next to `LedgerBooky.exe` when packaged).
 
 ### `inventory.csv`
 
@@ -445,8 +447,6 @@ Ideas for future versions:
 ## Author
 
 **Dave Orus ;)**
-
-
 
 ---
 
